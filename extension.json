@@ -4,6 +4,6 @@
   "exec": "node",
   "args": ["connect.js"],
   "language": "javascript",
-  "description": "/connect-to-chrome: start the Chrome bridge from a TUI session.",
+  "description": "/chrome: start the Chrome bridge from a TUI session.",
   "enabled": true
 }
