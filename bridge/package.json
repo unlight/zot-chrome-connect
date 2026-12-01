@@ -1,0 +1,16 @@
+{
+  "name": "zot-continuous-bridge",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Bridge between the zot-chrome-operator side panel and a zot continuous host.",
+  "license": "MIT",
+  "bin": {
+    "zot-continuous-bridge": "bridge.js"
+  },
+  "scripts": {
+    "start": "node bridge.js"
+  },
+  "dependencies": {
+    "ws": "^8.19.0"
+  }
+}

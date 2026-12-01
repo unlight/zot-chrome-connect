@@ -1,10 +1,47 @@
 # zot-chrome-connect
 
-zot-расширение со slash-командой `/chrome`. Запускает мост
-`zot-continuous-bridge`, если он ещё не работает, и отправляет модели
+Репозиторий объединяет две вещи:
+
+- zot-расширение со slash-командой `/chrome`;
+- локальный мост между Chrome side panel и `zot continuous`.
+
+`/chrome` запускает мост, если он ещё не работает, и отправляет модели
 инструкцию использовать `browser_action` для управления Chrome.
 
+## Структура
+
+```text
+zot-chrome-connect/
+  extension.json       zot-расширение
+  connect.js           slash-команда /chrome
+  bridge/
+    bridge.js          мост side panel <-> continuous host
+    package.json
+    package-lock.json
+    node_modules/      не в git
+```
+
 ## Установка
+
+### 1. Зависимости моста
+
+```bash
+cd path/to/zot-chrome-connect/bridge
+npm install
+```
+
+### 2. Shim для запуска моста
+
+```bash
+mkdir -p ~/.local/bin
+cat > ~/.local/bin/zot-continuous-bridge <<'EOF'
+#!/bin/sh
+exec node path/to/zot-chrome-connect/bridge/bridge.js "$@"
+EOF
+chmod +x ~/.local/bin/zot-continuous-bridge
+```
+
+### 3. Расширение
 
 Вариант A — симлинк на этот репозиторий (правки подхватываются сразу):
 
