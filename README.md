@@ -22,6 +22,10 @@ zot ext install path/to/zot-chrome-connect
 
 ## Требования
 
+- В Chrome установлен unpacked extension `zot-chrome-operator` и открыт
+  side panel (клик по иконке). Без подключённого side panel `browser_action`
+  вернёт «Chrome extension not connected». См.
+  [Install the Chrome extension](https://github.com/patriceckhart/zot-chrome-operator#install-the-chrome-extension).
 - В `PATH` должна быть команда `zot-continuous-bridge` (shim на мост).
 - Tool `browser_action` должен быть доступен в сессии:
   - в attached-режиме его даёт continuous host через
