@@ -21,16 +21,23 @@ zot-chrome-connect/
     node_modules/      not in git
 ```
 
+## Prerequisites
+
+- The unpacked extension `zot-chrome-operator` is installed in Chrome and the
+  side panel is open (click the icon). Without a connected side panel,
+  `browser_action` returns "Chrome extension not connected". See
+  [Install the Chrome extension](https://github.com/patriceckhart/zot-chrome-operator#install-the-chrome-extension).
+- Node.js and npm must be installed; the `ws` dependency is installed
+  automatically on the first bridge run.
+- The `zot-continuous-bridge` command must be in `PATH` (a shim for the bridge).
+- The `browser_action` tool must be available in the session:
+  - in attached mode, the continuous host provides it via
+    `--ext "$ZOT_HOME/extensions/zot-chrome-operator/server"`;
+  - in a regular TUI, run `zot --ext "$ZOT_HOME/extensions/zot-chrome-operator/server"`.
+
 ## Installation
 
-### 1. Bridge dependencies
-
-```bash
-cd path/to/zot-chrome-connect/bridge
-npm install
-```
-
-### 2. Shim for starting the bridge
+### 1. Shim for starting the bridge
 
 ```bash
 mkdir -p ~/.local/bin
@@ -41,7 +48,7 @@ EOF
 chmod +x ~/.local/bin/zot-continuous-bridge
 ```
 
-### 3. Extension
+### 2. Extension
 
 Option A: symlink to this repository (changes are picked up immediately):
 
@@ -56,18 +63,6 @@ zot ext install path/to/zot-chrome-connect
 ```
 
 After installation, type `/reload-ext` in the TUI or restart the session.
-
-## Requirements
-
-- The unpacked extension `zot-chrome-operator` is installed in Chrome and the
-  side panel is open (click the icon). Without a connected side panel,
-  `browser_action` returns "Chrome extension not connected". See
-  [Install the Chrome extension](https://github.com/patriceckhart/zot-chrome-operator#install-the-chrome-extension).
-- The `zot-continuous-bridge` command must be in `PATH` (a shim for the bridge).
-- The `browser_action` tool must be available in the session:
-  - in attached mode, the continuous host provides it via
-    `--ext "$ZOT_HOME/extensions/zot-chrome-operator/server"`;
-  - in a regular TUI, run `zot --ext "$ZOT_HOME/extensions/zot-chrome-operator/server"`.
 
 ## Environment variables
 
