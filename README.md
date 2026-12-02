@@ -29,7 +29,6 @@ zot-chrome-connect/
   [Install the Chrome extension](https://github.com/patriceckhart/zot-chrome-operator#install-the-chrome-extension).
 - Node.js and npm must be installed; the `ws` dependency is installed
   automatically on the first bridge run.
-- The `zot-continuous-bridge` command must be in `PATH` (a shim for the bridge).
 - The `browser_action` tool must be available in the session:
   - in attached mode, the continuous host provides it via
     `--ext "$ZOT_HOME/extensions/zot-chrome-operator/server"`;
