@@ -11,6 +11,7 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import readline from "node:readline"
+import { setTimeout as sleep } from "node:timers/promises"
 
 // Command installed on PATH by the project's install step, or an explicit
 // override via ZOT_CHROME_BRIDGE.
@@ -26,10 +27,6 @@ function send(frame) {
 
 function log(message) {
   process.stderr.write(`[zot-chrome-connect] ${message}\n`)
-}
-
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 function checkHealth() {
