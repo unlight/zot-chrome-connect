@@ -48,7 +48,7 @@ zot ext install https://github.com/unlight/zot-chrome-connect
 mkdir -p ~/.local/bin
 cat > ~/.local/bin/zot-continuous-bridge <<'EOF'
 #!/bin/sh
-exec node "$ZOT_HOME/extensions/zot-chrome-connect/bridge/bridge.js" "$@"
+exec node path/to/zot-chrome-connect/bridge/bridge.js "$@"
 EOF
 chmod +x ~/.local/bin/zot-continuous-bridge
 ```
