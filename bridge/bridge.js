@@ -16,13 +16,12 @@ import readline from "node:readline"
 import path from "node:path"
 import { existsSync } from "node:fs"
 import { execFileSync } from "node:child_process"
-import { fileURLToPath } from "node:url"
 
 // ---------------------------------------------------------------------------
 // Lazy ws dependency (self-installs on first run)
 // ---------------------------------------------------------------------------
 
-const bridgeDir = path.dirname(fileURLToPath(import.meta.url))
+const bridgeDir = import.meta.dirname
 if (!existsSync(path.join(bridgeDir, "node_modules", "ws"))) {
   console.error("[bridge] installing dependencies (ws)...")
   try {
