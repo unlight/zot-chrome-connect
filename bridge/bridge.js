@@ -13,7 +13,26 @@ import net from "node:net"
 import http from "node:http"
 import crypto from "node:crypto"
 import readline from "node:readline"
-import { WebSocketServer, WebSocket } from "ws"
+import path from "node:path"
+import { existsSync } from "node:fs"
+import { execFileSync } from "node:child_process"
+import { fileURLToPath } from "node:url"
+
+// ---------------------------------------------------------------------------
+// Lazy ws dependency (self-installs on first run)
+// ---------------------------------------------------------------------------
+
+const bridgeDir = path.dirname(fileURLToPath(import.meta.url))
+if (!existsSync(path.join(bridgeDir, "node_modules", "ws"))) {
+  console.error("[bridge] installing dependencies (ws)...")
+  try {
+    execFileSync("npm", ["install"], { cwd: bridgeDir, stdio: "inherit" })
+  } catch (err) {
+    console.error("[bridge] npm install failed:", err.message)
+    process.exit(1)
+  }
+}
+const { WebSocketServer, WebSocket } = await import("ws")
 
 // ---------------------------------------------------------------------------
 // Config
