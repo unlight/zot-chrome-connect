@@ -1,36 +1,36 @@
 # zot-chrome-connect
 
-Репозиторий объединяет две вещи:
+This repository combines two things:
 
-- zot-расширение со slash-командой `/chrome`;
-- локальный мост между Chrome side panel и `zot continuous`.
+- a zot extension with the `/chrome` slash command;
+- a local bridge between the Chrome side panel and `zot continuous`.
 
-`/chrome` запускает мост, если он ещё не работает, и отправляет модели
-инструкцию использовать `browser_action` для управления Chrome.
+`/chrome` starts the bridge if it is not running yet and sends the model
+an instruction to use `browser_action` to control Chrome.
 
-## Структура
+## Structure
 
 ```text
 zot-chrome-connect/
-  extension.json       zot-расширение
-  connect.js           slash-команда /chrome
+  extension.json       zot extension
+  connect.js           /chrome slash command
   bridge/
-    bridge.js          мост side panel <-> continuous host
+    bridge.js          side panel <-> continuous host bridge
     package.json
     package-lock.json
-    node_modules/      не в git
+    node_modules/      not in git
 ```
 
-## Установка
+## Installation
 
-### 1. Зависимости моста
+### 1. Bridge dependencies
 
 ```bash
 cd path/to/zot-chrome-connect/bridge
 npm install
 ```
 
-### 2. Shim для запуска моста
+### 2. Shim for starting the bridge
 
 ```bash
 mkdir -p ~/.local/bin
@@ -41,38 +41,38 @@ EOF
 chmod +x ~/.local/bin/zot-continuous-bridge
 ```
 
-### 3. Расширение
+### 3. Extension
 
-Вариант A — симлинк на этот репозиторий (правки подхватываются сразу):
+Option A: symlink to this repository (changes are picked up immediately):
 
 ```bash
 ln -s path/to/zot-chrome-connect "$ZOT_HOME/extensions/zot-chrome-connect"
 ```
 
-Вариант B — копия через zot:
+Option B: copy via zot:
 
 ```bash
 zot ext install path/to/zot-chrome-connect
 ```
 
-После установки в TUI набери `/reload-ext` или перезапусти сессию.
+After installation, type `/reload-ext` in the TUI or restart the session.
 
-## Требования
+## Requirements
 
-- В Chrome установлен unpacked extension `zot-chrome-operator` и открыт
-  side panel (клик по иконке). Без подключённого side panel `browser_action`
-  вернёт «Chrome extension not connected». См.
+- The unpacked extension `zot-chrome-operator` is installed in Chrome and the
+  side panel is open (click the icon). Without a connected side panel,
+  `browser_action` returns "Chrome extension not connected". See
   [Install the Chrome extension](https://github.com/patriceckhart/zot-chrome-operator#install-the-chrome-extension).
-- В `PATH` должна быть команда `zot-continuous-bridge` (shim на мост).
-- Tool `browser_action` должен быть доступен в сессии:
-  - в attached-режиме его даёт continuous host через
+- The `zot-continuous-bridge` command must be in `PATH` (a shim for the bridge).
+- The `browser_action` tool must be available in the session:
+  - in attached mode, the continuous host provides it via
     `--ext "$ZOT_HOME/extensions/zot-chrome-operator/server"`;
-  - в обычной TUI запускай `zot --ext "$ZOT_HOME/extensions/zot-chrome-operator/server"`.
+  - in a regular TUI, run `zot --ext "$ZOT_HOME/extensions/zot-chrome-operator/server"`.
 
-## Переменные окружения
+## Environment variables
 
-| Переменная | Значение |
+| Variable | Value |
 |---|---|
-| `ZOT_CHROME_BRIDGE` | команда запуска моста (default `zot-continuous-bridge`) |
-| `ZOT_CONTINUOUS_SOCKET` | путь к `host.sock` (default `~/continuous-store/host.sock`) |
-| `PORT` | порт моста (default 9224) |
+| `ZOT_CHROME_BRIDGE` | bridge launch command (default `zot-continuous-bridge`) |
+| `ZOT_CONTINUOUS_SOCKET` | path to `host.sock` (default `~/continuous-store/host.sock`) |
+| `PORT` | bridge port (default 9224) |
