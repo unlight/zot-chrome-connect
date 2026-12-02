@@ -25,7 +25,19 @@ const bridgeDir = import.meta.dirname
 if (!existsSync(path.join(bridgeDir, "node_modules", "ws"))) {
   console.error("[bridge] installing dependencies (ws)...")
   try {
-    execFileSync("npm", ["install"], { cwd: bridgeDir, stdio: "inherit" })
+    execFileSync(
+      "npm",
+      [
+        "install",
+        "--no-audit",
+        "--no-fund",
+        "--no-update-notifier",
+        "--prefer-offline",
+        "--no-progress",
+        "--loglevel", "error",
+      ],
+      { cwd: bridgeDir, stdio: "inherit" },
+    )
   } catch (err) {
     console.error("[bridge] npm install failed:", err.message)
     process.exit(1)
