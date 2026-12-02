@@ -49,16 +49,8 @@ chmod +x ~/.local/bin/zot-continuous-bridge
 
 ### 2. Extension
 
-Option A: symlink to this repository (changes are picked up immediately):
-
 ```bash
-ln -s path/to/zot-chrome-connect "$ZOT_HOME/extensions/zot-chrome-connect"
-```
-
-Option B: copy via zot:
-
-```bash
-zot ext install path/to/zot-chrome-connect
+zot ext install https://github.com/unlight/zot-chrome-connect
 ```
 
 After installation, type `/reload-ext` in the TUI or restart the session.
