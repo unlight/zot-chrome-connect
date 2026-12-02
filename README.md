@@ -36,7 +36,13 @@ zot-chrome-connect/
 
 ## Installation
 
-### 1. Shim for starting the bridge
+### 1. Extension
+
+```bash
+zot ext install https://github.com/unlight/zot-chrome-connect
+```
+
+### 2. Shim for starting the bridge
 
 ```bash
 mkdir -p ~/.local/bin
@@ -45,12 +51,6 @@ cat > ~/.local/bin/zot-continuous-bridge <<'EOF'
 exec node path/to/zot-chrome-connect/bridge/bridge.js "$@"
 EOF
 chmod +x ~/.local/bin/zot-continuous-bridge
-```
-
-### 2. Extension
-
-```bash
-zot ext install https://github.com/unlight/zot-chrome-connect
 ```
 
 After installation, type `/reload-ext` in the TUI or restart the session.
