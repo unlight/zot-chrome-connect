@@ -96,6 +96,8 @@ let hostRL = null
 let hostReady = false
 let hostCounter = 0
 let reconnectTimer = null
+let hostConnectLogged = false
+let hostLastError = null
 const pending = new Map() // id -> { resolve, reject, method }
 
 let conversationId = null
@@ -127,13 +129,18 @@ function rejectAllPending(err) {
 
 function connectHost() {
   if (hostSocket && !hostSocket.destroyed) return
-  log(`connecting to continuous host ${HOST_SOCK}`)
+  if (!hostConnectLogged) {
+    log(`connecting to continuous host ${HOST_SOCK}`)
+    hostConnectLogged = true
+  }
   const sock = net.createConnection(HOST_SOCK)
   hostSocket = sock
   hostReady = false
 
   sock.on("connect", async () => {
     log("host socket connected")
+    hostConnectLogged = false
+    hostLastError = null
     try {
       await hostRequest("hello", { token: HOST_TOKEN })
       hostReady = true
@@ -149,6 +156,8 @@ function connectHost() {
   hostRL.on("error", () => {})
 
   sock.on("error", (err) => {
+    if (err.message === hostLastError) return
+    hostLastError = err.message
     log("host socket error:", err.message)
   })
   sock.on("close", () => {
