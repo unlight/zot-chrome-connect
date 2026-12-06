@@ -143,7 +143,7 @@ Expected after `/chrome`:
 | `/chrome` | start the bridge if needed, then prompt the model to use `browser_action` |
 | `/chrome start` | same as bare `/chrome` |
 | `/chrome stop` | stop the running bridge |
-| anything else | print `Usage: /chrome [start|stop]` |
+| anything else | print `Usage: /chrome [start\|stop]` |
 
 ## Security
 
