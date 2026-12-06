@@ -13,7 +13,6 @@ import net from "node:net"
 import http from "node:http"
 import crypto from "node:crypto"
 import readline from "node:readline"
-import path from "node:path"
 import { parseArgs as parseCliArgs } from "node:util"
 import { ensureDependencies } from "../lib/ensure-deps.js"
 
