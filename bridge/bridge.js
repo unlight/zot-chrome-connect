@@ -96,8 +96,7 @@ let hostRL = null
 let hostReady = false
 let hostCounter = 0
 let reconnectTimer = null
-let hostConnectLogged = false
-let hostLastError = null
+let hostAttempts = 0
 const pending = new Map() // id -> { resolve, reject, method }
 
 let conversationId = null
@@ -129,22 +128,19 @@ function rejectAllPending(err) {
 
 function connectHost() {
   if (hostSocket && !hostSocket.destroyed) return
-  if (!hostConnectLogged) {
-    log(`connecting to continuous host ${HOST_SOCK}`)
-    hostConnectLogged = true
-  }
+  hostAttempts++
+  log(`connecting to continuous host ${HOST_SOCK} (attempt ${hostAttempts})`)
   const sock = net.createConnection(HOST_SOCK)
   hostSocket = sock
   hostReady = false
 
   sock.on("connect", async () => {
     log("host socket connected")
-    hostConnectLogged = false
-    hostLastError = null
     try {
       await hostRequest("hello", { token: HOST_TOKEN })
       hostReady = true
       await ensureConversation()
+      hostAttempts = 0
     } catch (err) {
       log("host handshake failed:", err.message)
       sock.destroy()
@@ -156,8 +152,6 @@ function connectHost() {
   hostRL.on("error", () => {})
 
   sock.on("error", (err) => {
-    if (err.message === hostLastError) return
-    hostLastError = err.message
     log("host socket error:", err.message)
   })
   sock.on("close", () => {
@@ -182,8 +176,7 @@ function stopHost() {
   hostSocket = null
   hostRL = null
   hostReady = false
-  hostConnectLogged = false
-  hostLastError = null
+  hostAttempts = 0
   conversationId = null
   snapshot = null
   rejectAllPending(new Error("host socket closed"))
@@ -193,10 +186,12 @@ function stopHost() {
 function scheduleHostReconnect() {
   if (!activeSocket || activeSocket.readyState !== WebSocket.OPEN) return
   if (reconnectTimer) return
+  const delay = Math.min(2000 * 2 ** hostAttempts, 30000)
+  log(`host reconnect in ${delay}ms`)
   reconnectTimer = setTimeout(() => {
     reconnectTimer = null
     connectHost()
-  }, 2000)
+  }, delay)
 }
 
 function onHostLine(line) {
