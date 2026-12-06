@@ -14,6 +14,7 @@ import http from "node:http"
 import crypto from "node:crypto"
 import readline from "node:readline"
 import path from "node:path"
+import { parseArgs as parseCliArgs } from "node:util"
 import { ensureDependencies } from "../lib/ensure-deps.js"
 
 // ---------------------------------------------------------------------------
@@ -28,19 +29,37 @@ const { WebSocketServer, WebSocket } = await import("ws")
 // ---------------------------------------------------------------------------
 
 function parseArgs(argv) {
-  const opts = { socket: undefined, workspace: undefined, port: undefined }
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i]
-    if (a === "--socket") opts.socket = argv[++i]
-    else if (a === "--workspace") opts.workspace = argv[++i]
-    else if (a === "--port") opts.port = Number(argv[++i])
-    else if (a === "--help" || a === "-h") opts.help = true
-    else if (!a.startsWith("-") && opts.socket === undefined) opts.socket = a
+  const { values, positionals } = parseCliArgs({
+    args: argv,
+    allowPositionals: true,
+    options: {
+      socket: { type: "string" },
+      workspace: { type: "string" },
+      port: { type: "string" },
+      help: { type: "boolean", short: "h" },
+    },
+  })
+
+  const port = values.port === undefined ? undefined : Number(values.port)
+  if (port !== undefined && !Number.isInteger(port)) {
+    throw new Error(`invalid --port value: ${values.port}`)
   }
-  return opts
+
+  return {
+    socket: values.socket ?? positionals[0],
+    workspace: values.workspace,
+    port,
+    help: values.help,
+  }
 }
 
-const args = parseArgs(process.argv.slice(2))
+let args
+try {
+  args = parseArgs(process.argv.slice(2))
+} catch (err) {
+  console.error(`[bridge] ${err.message}`)
+  process.exit(2)
+}
 if (args.help) {
   console.log(`zot-continuous-bridge
 
