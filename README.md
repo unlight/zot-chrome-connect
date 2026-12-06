@@ -4,8 +4,8 @@ Personal [zot](https://www.zot.sh) extension: start a local Chrome bridge from
 a TUI session so the agent can call `browser_action` without switching to a
 separate side-panel chat.
 
-**Status: alpha, personal tool.** No support, no stability guarantees, setup
-and internals may change without notice.
+**Status: alpha, personal tool.** Best-effort support, no stability guarantees,
+setup and internals may change without notice.
 
 ## What it does
 
@@ -185,3 +185,7 @@ and commit both files; the next start sees a new lock hash and runs
 ```bash
 cd bridge && npm update ws
 ```
+
+## License
+
+[MIT](https://opensource.org/licenses/MIT), Copyright (c) 2026

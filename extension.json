@@ -4,6 +4,6 @@
   "exec": "node",
   "args": ["connect.js"],
   "language": "javascript",
-  "description": "/chrome: start the Chrome bridge from a TUI session.",
+  "description": "Start, stop, and auto-restart the Chrome browser_action bridge from a zot TUI session.",
   "enabled": true
 }
