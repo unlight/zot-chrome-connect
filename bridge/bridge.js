@@ -14,35 +14,13 @@ import http from "node:http"
 import crypto from "node:crypto"
 import readline from "node:readline"
 import path from "node:path"
-import { existsSync } from "node:fs"
-import { execFileSync } from "node:child_process"
+import { ensureDependencies } from "../lib/ensure-deps.js"
 
 // ---------------------------------------------------------------------------
-// Lazy ws dependency (self-installs on first run)
+// Lazy ws dependency (installs only when package-lock.json changes)
 // ---------------------------------------------------------------------------
 
-const bridgeDir = import.meta.dirname
-if (!existsSync(path.join(bridgeDir, "node_modules", "ws"))) {
-  console.error("[bridge] installing dependencies (ws)...")
-  try {
-    execFileSync(
-      "npm",
-      [
-        "install",
-        "--no-audit",
-        "--no-fund",
-        "--no-update-notifier",
-        "--prefer-offline",
-        "--no-progress",
-        "--loglevel", "error",
-      ],
-      { cwd: bridgeDir, stdio: "inherit" },
-    )
-  } catch (err) {
-    console.error("[bridge] npm install failed:", err.message)
-    process.exit(1)
-  }
-}
+ensureDependencies({ moduleDir: import.meta.dirname, deps: ["ws"], label: "bridge" })
 const { WebSocketServer, WebSocket } = await import("ws")
 
 // ---------------------------------------------------------------------------

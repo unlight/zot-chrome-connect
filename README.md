@@ -14,6 +14,8 @@ an instruction to use `browser_action` to control Chrome.
 zot-chrome-connect/
   extension.json       zot extension
   connect.js           /chrome slash command
+  lib/
+    ensure-deps.js     shared lockfile-driven dependency bootstrap
   bridge/
     bridge.js          side panel <-> continuous host bridge
     package.json
@@ -21,14 +23,24 @@ zot-chrome-connect/
     node_modules/      not in git
 ```
 
+Every module keeps its own `package.json`, `package-lock.json`, and
+`node_modules`. `ensureDependencies()` in `lib/` compares the installed
+versions with the lockfile and installs only when the lockfile hash or the
+Node runtime (version, ABI, platform, arch) changed. Each module opts in with
+its own directory and direct dependency list.
+
 ## Prerequisites
 
 - The unpacked extension `zot-chrome-operator` is installed in Chrome and the
   side panel is open (click the icon). Without a connected side panel,
   `browser_action` returns "Chrome extension not connected". See
   [Install the Chrome extension](https://github.com/patriceckhart/zot-chrome-operator#install-the-chrome-extension).
-- Node.js and npm must be installed; the `ws` dependency is installed
-  automatically on the first bridge run.
+- Node.js and npm must be installed. Dependencies are installed with
+  `npm ci` from the lockfile only when the lock or the Node runtime changes.
+  If the installed versions already match the lock, the bridge starts without
+  touching the network. Lifecycle scripts and dev dependencies are disabled.
+  A failed install restores the previous tree and is not retried for six
+  hours.
 - The `browser_action` tool must be available in the session:
   - in attached mode, the continuous host provides it via
     `--ext "$ZOT_HOME/extensions/zot-chrome-operator/server"`;
@@ -71,3 +83,15 @@ After installation, type `/reload-ext` in the TUI or restart the session.
 | `ZOT_CHROME_BRIDGE` | bridge launch command (default `zot-continuous-bridge`) |
 | `ZOT_CONTINUOUS_SOCKET` | path to `host.sock` (default `~/continuous-store/host.sock`) |
 | `PORT` | bridge port (default 9224) |
+| `ZOT_DEPS_RETRY_MS` | failed-install backoff (default 21600000, six hours) |
+| `ZOT_DEPS_INSTALL_TIMEOUT_MS` | `npm ci` timeout (default 120000) |
+
+## Updating dependencies
+
+Runtime never resolves `latest`. To update, refresh the lock in the module
+and commit both files; the next start sees a new lock hash and runs
+`npm ci`:
+
+```bash
+cd bridge && npm update ws
+```
