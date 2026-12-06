@@ -70,7 +70,8 @@ not retried for six hours.
 - A copy of `zot-chrome-operator` installed as an unpacked Chrome extension,
   with its side panel open.
 - `zot-continuous-bridge` on `PATH` (installed below).
-- Free local TCP port 9224, or set `PORT`.
+- Free local TCP port 9224. The side panel hardcodes this port, so `PORT`
+  changes only the bridge unless the operator extension is rebuilt.
 
 `zot continuous` is only needed for side-panel chat, not for
 `browser_action`.
@@ -172,7 +173,7 @@ expose port 9224. If that trade-off is not acceptable, do not install it.
 |---|---|
 | `ZOT_CHROME_BRIDGE` | bridge launch command (default `zot-continuous-bridge`) |
 | `ZOT_CONTINUOUS_SOCKET` | path to `host.sock` (default `~/continuous-store/host.sock`) |
-| `PORT` | bridge port (default 9224) |
+| `PORT` | bridge port (default 9224). The side panel is hardcoded to 9224. |
 | `ZOT_DEPS_RETRY_MS` | failed-install backoff (default 21600000, six hours) |
 | `ZOT_DEPS_INSTALL_TIMEOUT_MS` | `npm ci` timeout (default 120000) |
 
