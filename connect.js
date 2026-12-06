@@ -12,6 +12,7 @@ import os from "node:os"
 import path from "node:path"
 import readline from "node:readline"
 import { setTimeout as sleep } from "node:timers/promises"
+import { bridgeBuildId } from "./lib/build-id.js"
 
 // Command installed on PATH by the project's install step, or an explicit
 // override via ZOT_CHROME_BRIDGE.
@@ -20,6 +21,8 @@ const SOCKET =
   process.env.ZOT_CONTINUOUS_SOCKET ||
   path.join(os.homedir(), "continuous-store", "host.sock")
 const PORT = Number(process.env.PORT ?? 9224)
+const EXTENSION_DIR = import.meta.dirname
+const BUILD_ID = bridgeBuildId(EXTENSION_DIR)
 
 function send(frame) {
   process.stdout.write(JSON.stringify(frame) + "\n")
@@ -29,25 +32,67 @@ function log(message) {
   process.stderr.write(`[zot-chrome-connect] ${message}\n`)
 }
 
-function checkHealth() {
+function fetchHealth(timeoutMs = 1000) {
   return new Promise((resolve) => {
     const req = http.get(`http://localhost:${PORT}`, (res) => {
       let data = ""
       res.on("data", (chunk) => (data += chunk))
       res.on("end", () => {
         try {
-          resolve(JSON.parse(data).status === "ok")
+          const payload = JSON.parse(data)
+          resolve(payload.status === "ok" ? payload : null)
         } catch {
-          resolve(false)
+          resolve(null)
         }
       })
     })
-    req.on("error", () => resolve(false))
-    req.setTimeout(2000, () => {
+    req.on("error", () => resolve(null))
+    req.setTimeout(timeoutMs, () => {
       req.destroy()
-      resolve(false)
+      resolve(null)
     })
   })
+}
+
+function bridgeDepsInstalled() {
+  try {
+    const pkg = JSON.parse(
+      fs.readFileSync(path.join(EXTENSION_DIR, "bridge", "package.json"), "utf8"),
+    )
+    return Object.keys(pkg.dependencies ?? {}).every((name) =>
+      fs.existsSync(
+        path.join(EXTENSION_DIR, "bridge", "node_modules", name, "package.json"),
+      ),
+    )
+  } catch {
+    return false
+  }
+}
+
+function bridgeIsCurrent(health) {
+  return health.buildId === BUILD_ID && bridgeDepsInstalled()
+}
+
+async function stopBridge(pid) {
+  try {
+    process.kill(pid, "SIGTERM")
+  } catch {
+    // Already gone.
+  }
+  for (let i = 0; i < 30; i++) {
+    if (!(await fetchHealth(500))) return
+    await sleep(100)
+  }
+  try {
+    process.kill(pid, "SIGKILL")
+  } catch {
+    // Already gone.
+  }
+  for (let i = 0; i < 30; i++) {
+    if (!(await fetchHealth(500))) return
+    await sleep(100)
+  }
+  throw new Error(`bridge pid ${pid} did not stop`)
 }
 
 function startBridge() {
@@ -97,16 +142,27 @@ rl.on("line", async (line) => {
 
   if (frame.type === "command_invoked") {
     try {
-      let healthy = await checkHealth()
-      if (!healthy) {
+      let health = await fetchHealth()
+      if (health && !bridgeIsCurrent(health)) {
+        if (!health.pid) {
+          throw new Error(
+            "a bridge without build tracking is running; stop it once manually and retry",
+          )
+        }
+        log(`restarting stale bridge pid ${health.pid} (build ${health.buildId ?? "unknown"})`)
+        await stopBridge(health.pid)
+        health = null
+      }
+      if (!health) {
         const pid = startBridge()
         log(`started bridge pid ${pid} (${BRIDGE_CMD} ${SOCKET})`)
-        for (let i = 0; i < 20 && !healthy; i++) {
-          await sleep(250)
-          healthy = await checkHealth()
+        for (let i = 0; i < 40; i++) {
+          await sleep(500)
+          health = await fetchHealth()
+          if (health?.buildId === BUILD_ID) break
         }
       }
-      const status = healthy ? "running" : "not responding yet"
+      const status = health?.buildId === BUILD_ID ? "running" : "not responding yet"
       send({
         type: "command_response",
         id: frame.id,

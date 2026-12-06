@@ -13,12 +13,16 @@ import net from "node:net"
 import http from "node:http"
 import crypto from "node:crypto"
 import readline from "node:readline"
+import path from "node:path"
 import { parseArgs as parseCliArgs } from "node:util"
 import { ensureDependencies } from "../lib/ensure-deps.js"
+import { bridgeBuildId } from "../lib/build-id.js"
 
 // ---------------------------------------------------------------------------
 // Lazy ws dependency (installs only when package-lock.json changes)
 // ---------------------------------------------------------------------------
+
+const BUILD_ID = bridgeBuildId(path.dirname(import.meta.dirname))
 
 ensureDependencies({ moduleDir: import.meta.dirname, deps: ["ws"], label: "bridge" })
 const { WebSocketServer, WebSocket } = await import("ws")
@@ -583,6 +587,8 @@ const httpServer = http.createServer((req, res) => {
   res.end(
     JSON.stringify({
       status: "ok",
+      pid: process.pid,
+      buildId: BUILD_ID,
       host: hostReady ? "connected" : "disconnected",
       chrome: activeSocket?.readyState === WebSocket.OPEN ? "connected" : "disconnected",
     }),

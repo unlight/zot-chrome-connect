@@ -76,6 +76,11 @@ chmod +x ~/.local/bin/zot-continuous-bridge
 
 After installation, type `/reload-ext` in the TUI or restart the session.
 
+`/chrome` compares the running bridge with the installed extension: a changed
+bridge build (code or lockfile) or missing `node_modules` restarts the old
+process instead of reusing it. The bridge still runs detached and survives
+zot sessions.
+
 ## Environment variables
 
 | Variable | Value |
