@@ -204,12 +204,14 @@ rl.on("line", async (line) => {
         }
       }
       const status = health?.buildId === BUILD_ID ? "running" : "not responding yet"
+      const panel = health?.chrome === "connected" ? "connected" : "disconnected"
       send({
         type: "command_response",
         id: frame.id,
         action: "prompt",
         prompt:
-          `Chrome bridge is ${status} on ws://localhost:${PORT}. ` +
+          `Chrome bridge is ${status} on ws://localhost:${PORT}; ` +
+          `Chrome side panel is ${panel}. ` +
           "Use the browser_action tool for anything involving the browser: " +
           "list_tabs, get_tab_context, navigate, click, type, select, scroll, " +
           "extract, new_tab, switch_tab, close_tab, wait. If the Chrome side " +
