@@ -77,6 +77,9 @@ alone breaks the side panel.
 - A copy of `zot-chrome-operator` installed as an unpacked Chrome extension,
   with its side panel open.
 - `zot-continuous-bridge` on `PATH` (installed below).
+- No other bridge on port 9224. If `zot-chrome-operator`'s own bridge is
+  running (`zot-chrome start`), stop it with `zot-chrome stop`: both listen on
+  9224.
 - Free local TCP port 9224 (see [Port 9224](#port-9224)).
 
 `zot continuous` is only needed for side-panel chat, not for

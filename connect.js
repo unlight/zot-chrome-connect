@@ -187,7 +187,8 @@ rl.on("line", async (line) => {
       if (health && !bridgeIsCurrent(health)) {
         if (!health.pid) {
           throw new Error(
-            "a bridge without build tracking is running; stop it once manually and retry",
+            "another bridge is running on the port without build tracking; " +
+              "if it is zot-chrome-operator, stop it with zot-chrome stop and retry",
           )
         }
         log(`restarting stale bridge pid ${health.pid} (build ${health.buildId ?? "unknown"})`)
