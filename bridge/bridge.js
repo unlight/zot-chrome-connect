@@ -173,7 +173,25 @@ function connectHost() {
   })
 }
 
+function stopHost() {
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer)
+    reconnectTimer = null
+  }
+  const sock = hostSocket
+  hostSocket = null
+  hostRL = null
+  hostReady = false
+  hostConnectLogged = false
+  hostLastError = null
+  conversationId = null
+  snapshot = null
+  rejectAllPending(new Error("host socket closed"))
+  if (sock && !sock.destroyed) sock.destroy()
+}
+
 function scheduleHostReconnect() {
+  if (!activeSocket || activeSocket.readyState !== WebSocket.OPEN) return
   if (reconnectTimer) return
   reconnectTimer = setTimeout(() => {
     reconnectTimer = null
@@ -618,6 +636,7 @@ const wss = new WebSocketServer({
 wss.on("connection", (ws) => {
   log("Chrome extension connected")
   activeSocket = ws
+  connectHost()
 
   if (hostReady) {
     void ensureConversation().catch((err) => log("ensureConversation failed:", err.message))
@@ -680,7 +699,9 @@ wss.on("connection", (ws) => {
 
   ws.on("close", () => {
     log("Chrome extension disconnected")
+    if (activeSocket !== ws) return
     activeSocket = null
+    if (!hostReady) stopHost()
     for (const [id, pendingAction] of pendingActions) {
       clearTimeout(pendingAction.timer)
       pendingAction.resolve({ ok: false, error: "Chrome extension disconnected" })
@@ -694,8 +715,6 @@ httpServer.listen(PORT, () => {
   log(`continuous host socket: ${HOST_SOCK}`)
   log(`workspace: ${WORKSPACE}`)
 })
-
-connectHost()
 
 process.on("SIGINT", () => {
   process.exit(0)

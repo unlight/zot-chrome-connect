@@ -50,10 +50,11 @@ zot agent
 ```
 
 The bridge can also proxy side-panel chat to a `zot continuous` host over a
-Unix socket. That part is optional: `browser_action` works without a
-continuous host. If the socket is absent, the bridge logs
-`host socket error: connect ENOENT` and keeps retrying; side-panel chat stays
-unavailable.
+Unix socket. It opens that socket only when the side panel connects, and makes
+no connection attempts while the panel is closed. That part is optional:
+`browser_action` works without a continuous host. If the socket is absent,
+the bridge logs `host socket error: connect ENOENT` and retries while the
+panel is open; side-panel chat stays unavailable.
 
 Every module keeps its own `package.json`, `package-lock.json`, and
 `node_modules`. `ensureDependencies()` in `lib/` compares the installed
