@@ -6,7 +6,6 @@
 // browser_action tool.
 
 import { spawn } from "node:child_process"
-import http from "node:http"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
@@ -32,26 +31,17 @@ function log(message) {
   process.stderr.write(`[zot-chrome-connect] ${message}\n`)
 }
 
-function fetchHealth(timeoutMs = 1000) {
-  return new Promise((resolve) => {
-    const req = http.get(`http://localhost:${PORT}`, (res) => {
-      let data = ""
-      res.on("data", (chunk) => (data += chunk))
-      res.on("end", () => {
-        try {
-          const payload = JSON.parse(data)
-          resolve(payload.status === "ok" ? payload : null)
-        } catch {
-          resolve(null)
-        }
-      })
+async function fetchHealth(timeoutMs = 1000) {
+  try {
+    const res = await fetch(`http://localhost:${PORT}`, {
+      signal: AbortSignal.timeout(timeoutMs),
     })
-    req.on("error", () => resolve(null))
-    req.setTimeout(timeoutMs, () => {
-      req.destroy()
-      resolve(null)
-    })
-  })
+    if (!res.ok) return null
+    const payload = await res.json()
+    return payload.status === "ok" ? payload : null
+  } catch {
+    return null
+  }
 }
 
 function bridgeDepsInstalled() {
