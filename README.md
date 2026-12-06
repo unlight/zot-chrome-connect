@@ -1,61 +1,95 @@
 # zot-chrome-connect
 
-This repository combines two things:
+Personal [zot](https://www.zot.sh) extension: start a local Chrome bridge from
+a TUI session so the agent can call `browser_action` without switching to a
+separate side-panel chat.
 
-- a zot extension with the `/chrome` slash command;
-- a local bridge between the Chrome side panel and `zot continuous`.
+**Status: alpha, personal tool.** No support, no stability guarantees, setup
+and internals may change without notice.
 
-`/chrome` starts the bridge if it is not running yet and sends the model
-an instruction to use `browser_action` to control Chrome. `/chrome stop`
-stops the bridge; `/chrome start` is equivalent to bare `/chrome`.
+## What it does
 
-## Structure
+- registers the `/chrome` slash command;
+- starts `bridge/bridge.js` detached on `ws://localhost:9224`;
+- restarts the bridge when its code or lockfile changed, or when
+  `node_modules` is missing;
+- reports whether the Chrome side panel is connected;
+- adds `/chrome start` and `/chrome stop`.
+
+`/chrome` also submits a prompt telling the model to use `browser_action`.
+`/chrome stop` stops the bridge. `/chrome start` is equivalent to bare
+`/chrome`.
+
+## What it is not
+
+- **Not a browser engine.** It only transports `browser_action` calls to the
+  Chrome side panel provided by
+  [zot-chrome-operator](https://github.com/patriceckhart/zot-chrome-operator).
+  Without that unpacked extension and an open side panel there is nothing to
+  control.
+- **Not full automation.** The operator exposes a narrow action set: list,
+  open, switch and close tabs, page context, navigate, click, type, select,
+  scroll, extract, wait. There are no screenshots, `evaluate`, network or
+  console inspection, cookies, uploads or PDFs.
+- **Not a replacement for Playwright or Chrome DevTools MCP.** Use
+  [zot-playwright](https://github.com/patriceckhart/zot-playwright) for an
+  isolated Playwright session, or
+  [chrome-devtools-mcp](https://github.com/ChromeDevTools/chrome-devtools-mcp)
+  for debugging, performance, network and broader automation.
+- **Not a context source.** The TUI session already has its context. This
+  extension only lets the same agent act on the browser tabs.
+
+## How it works
 
 ```text
-zot-chrome-connect/
-  extension.json       zot extension
-  connect.js           /chrome slash command
-  lib/
-    ensure-deps.js     shared lockfile-driven dependency bootstrap
-  bridge/
-    bridge.js          side panel <-> continuous host bridge
-    package.json
-    package-lock.json
-    node_modules/      not in git
+zot agent
+  -> browser_action tool (zot-chrome-operator server)
+     -> HTTP POST http://localhost:9224/browser-action
+        -> bridge/bridge.js
+           -> WebSocket -> Chrome side panel -> tab
 ```
+
+The bridge can also proxy side-panel chat to a `zot continuous` host over a
+Unix socket. That part is optional: `browser_action` works without a
+continuous host. If the socket is absent, the bridge logs
+`host socket error: connect ENOENT` and keeps retrying; side-panel chat stays
+unavailable.
 
 Every module keeps its own `package.json`, `package-lock.json`, and
 `node_modules`. `ensureDependencies()` in `lib/` compares the installed
 versions with the lockfile and installs only when the lockfile hash or the
-Node runtime (version, ABI, platform, arch) changed. Each module opts in with
-its own directory and direct dependency list.
+Node runtime (version, ABI, platform, arch) changed. Lifecycle scripts and dev
+dependencies are disabled. A failed install restores the previous tree and is
+not retried for six hours.
 
-## Prerequisites
+## Requirements
 
-- The unpacked extension `zot-chrome-operator` is installed in Chrome and the
-  side panel is open (click the icon). Without a connected side panel,
-  `browser_action` returns "Chrome extension not connected". See
-  [Install the Chrome extension](https://github.com/patriceckhart/zot-chrome-operator#install-the-chrome-extension).
-- Node.js and npm must be installed. Dependencies are installed with
-  `npm ci` from the lockfile only when the lock or the Node runtime changes.
-  If the installed versions already match the lock, the bridge starts without
-  touching the network. Lifecycle scripts and dev dependencies are disabled.
-  A failed install restores the previous tree and is not retried for six
-  hours.
-- The `browser_action` tool must be available in the session:
-  - in attached mode, the continuous host provides it via
-    `--ext "$ZOT_HOME/extensions/zot-chrome-operator/server"`;
-  - in a regular TUI, run `zot --ext "$ZOT_HOME/extensions/zot-chrome-operator/server"`.
+- Linux or macOS. Windows is untested.
+- Node.js and npm.
+- zot with extensions support.
+- A copy of `zot-chrome-operator` installed as an unpacked Chrome extension,
+  with its side panel open.
+- `zot-continuous-bridge` on `PATH` (installed below).
+- Free local TCP port 9224, or set `PORT`.
+
+`zot continuous` is only needed for side-panel chat, not for
+`browser_action`.
 
 ## Installation
 
-### 1. Extension
+### 1. Install this extension
 
 ```bash
 zot ext install https://github.com/unlight/zot-chrome-connect
 ```
 
-### 2. Shim for starting the bridge
+### 2. Install the Chrome side panel
+
+Follow
+[Install the Chrome extension](https://github.com/patriceckhart/zot-chrome-operator#install-the-chrome-extension).
+Load the unpacked extension, open the side panel, and leave it open.
+
+### 3. Install the bridge shim
 
 ```bash
 mkdir -p ~/.local/bin
@@ -75,12 +109,62 @@ EOF
 chmod +x ~/.local/bin/zot-continuous-bridge
 ```
 
-After installation, type `/reload-ext` in the TUI or restart the session.
+Make sure `~/.local/bin` is on `PATH`. Type `/reload-ext` in the TUI or
+restart the session.
 
-`/chrome` compares the running bridge with the installed extension: a changed
-bridge build (code or lockfile) or missing `node_modules` restarts the old
-process instead of reusing it. The bridge still runs detached and survives
-zot sessions.
+### 4. Check
+
+```bash
+curl -s http://localhost:9224
+```
+
+Expected after `/chrome`:
+
+```json
+{"status":"ok","pid":12345,"buildId":"...","host":"disconnected","chrome":"connected"}
+```
+
+## Commands
+
+| Command | Effect |
+|---|---|
+| `/chrome` | start the bridge if needed, then prompt the model to use `browser_action` |
+| `/chrome start` | same as bare `/chrome` |
+| `/chrome stop` | stop the running bridge |
+| anything else | print `Usage: /chrome [start|stop]` |
+
+## Security
+
+The bridge listens on a fixed local port with **no authentication**,
+allows `Access-Control-Allow-Origin: *`, and accepts
+`POST /browser-action` from any local process or web page. The side panel
+then performs actions with your browser permissions and logged-in sessions.
+
+Run this only on a trusted machine and a trusted network namespace. Do not
+expose port 9224. If that trade-off is not acceptable, do not install it.
+
+## Limitations
+
+- The Chrome side panel must be open. Closing it makes `browser_action`
+  return `Chrome extension not connected`.
+- Restarting the bridge drops the side-panel WebSocket; reopen or refresh the
+  panel if it does not reconnect.
+- The action set is the operator's, not a general CDP surface.
+- The bridge is detached and survives zot sessions by design. `/chrome stop`
+  is the explicit way to stop it.
+- No Windows support, no packaging, no auto-update.
+
+## Troubleshooting
+
+- **`Chrome side panel is disconnected`**: open the zot extension in Chrome.
+- **`browser_action` says not connected**: the side panel is closed or
+  connected to another bridge instance.
+- **Stale code after update**: run `/chrome`. It restarts the bridge when
+  `buildId` or dependencies differ.
+- **Broken install**: remove `bridge/node_modules`, then run `/chrome`.
+- **Logs**: `tail -f ~/.zot-chrome-connect/bridge.log`.
+- **Health**: `curl -s http://localhost:9224`.
+- **Manual stop**: `/chrome stop`, or `kill <pid>` from the health output.
 
 ## Environment variables
 
