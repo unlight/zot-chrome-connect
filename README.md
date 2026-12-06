@@ -57,6 +57,25 @@ the bridge logs `host socket error: connect ENOENT` and retries while the
 panel is open with exponential backoff up to 30 seconds; side-panel chat stays
 unavailable.
 
+### Side-panel chat
+
+`browser_action` does not use the continuous host. The panel's own chat does:
+it forwards prompts to `zot continuous` and streams the answer back. Start a
+host with the store the bridge expects:
+
+```bash
+mkdir -p ~/continuous-store
+zot continuous serve --store ~/continuous-store
+```
+
+Add `--tools ...` if the chat should use a specific tool set. Wait for
+`~/continuous-store/host.sock`, then reopen the panel. Check the host status
+with `curl -s http://localhost:9224`; it must report `"host":"connected"`.
+
+The host and the TUI do not share a conversation. Prompts sent from the TUI do
+not appear in the panel, and prompts sent from the panel do not appear in the
+TUI. The bridge creates its own conversation in workspace `main`.
+
 Every module keeps its own `package.json`, `package-lock.json`, and
 `node_modules`. `ensureDependencies()` in `lib/` compares the installed
 versions with the lockfile and installs only when the lockfile hash or the
@@ -174,6 +193,8 @@ it.
 - **`Chrome side panel is disconnected`**: open the zot extension in Chrome.
 - **`browser_action` says not connected**: the side panel is closed or
   connected to another bridge instance.
+- **`host: disconnected`**: side-panel chat needs `zot continuous serve`
+  (see [Side-panel chat](#side-panel-chat)). `browser_action` still works.
 - **Stale code after update**: run `/chrome`. It restarts the bridge when
   `buildId` or dependencies differ.
 - **Broken install**: remove `bridge/node_modules`, then run `/chrome`.
