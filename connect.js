@@ -134,7 +134,8 @@ rl.on("line", async (line) => {
       type: "register_command",
       name: "chrome",
       description:
-        "Start the Chrome bridge and enable browser_action in this session.",
+        "Start the Chrome bridge and enable browser_action in this session. " +
+        "Use /chrome stop to stop it.",
     })
     send({ type: "ready" })
     return
@@ -142,6 +143,56 @@ rl.on("line", async (line) => {
 
   if (frame.type === "command_invoked") {
     try {
+      const subcommand = (frame.args ?? "").trim().toLowerCase()
+      if (subcommand === "stop") {
+        const health = await fetchHealth()
+        if (!health) {
+          send({
+            type: "command_response",
+            id: frame.id,
+            action: "display",
+            display: "Chrome bridge is not running.",
+          })
+          return
+        }
+        if (!health.pid) {
+          send({
+            type: "command_response",
+            id: frame.id,
+            action: "display",
+            display: "Chrome bridge has no pid; stop it manually.",
+          })
+          return
+        }
+        try {
+          await stopBridge(health.pid)
+        } catch (err) {
+          send({
+            type: "command_response",
+            id: frame.id,
+            action: "display",
+            display: `Failed to stop the Chrome bridge: ${err.message}`,
+          })
+          return
+        }
+        send({
+          type: "command_response",
+          id: frame.id,
+          action: "display",
+          display: "Chrome bridge stopped.",
+        })
+        return
+      }
+      if (subcommand && subcommand !== "start") {
+        send({
+          type: "command_response",
+          id: frame.id,
+          action: "display",
+          display: "Usage: /chrome [start|stop]",
+        })
+        return
+      }
+
       let health = await fetchHealth()
       if (health && !bridgeIsCurrent(health)) {
         if (!health.pid) {

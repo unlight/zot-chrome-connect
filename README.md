@@ -6,7 +6,8 @@ This repository combines two things:
 - a local bridge between the Chrome side panel and `zot continuous`.
 
 `/chrome` starts the bridge if it is not running yet and sends the model
-an instruction to use `browser_action` to control Chrome.
+an instruction to use `browser_action` to control Chrome. `/chrome stop`
+stops the bridge; `/chrome start` is equivalent to bare `/chrome`.
 
 ## Structure
 
