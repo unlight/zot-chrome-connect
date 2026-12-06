@@ -570,13 +570,15 @@ async function handleBrowserAction(req, res) {
 // HTTP + WebSocket server
 // ---------------------------------------------------------------------------
 
+function isExtensionOrigin(origin) {
+  return !origin || origin.startsWith("chrome-extension://")
+}
+
 const httpServer = http.createServer((req, res) => {
-  res.setHeader("Access-Control-Allow-Origin", "*")
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type")
-  if (req.method === "OPTIONS") {
-    res.writeHead(204)
-    res.end()
+  if (!isExtensionOrigin(req.headers.origin)) {
+    log(`blocked HTTP origin ${req.headers.origin}`)
+    res.writeHead(403, { "Content-Type": "application/json" })
+    res.end(JSON.stringify({ ok: false, error: "forbidden origin" }))
     return
   }
   if (req.method === "POST" && req.url === "/browser-action") {
@@ -595,7 +597,14 @@ const httpServer = http.createServer((req, res) => {
   )
 })
 
-const wss = new WebSocketServer({ server: httpServer })
+const wss = new WebSocketServer({
+  server: httpServer,
+  verifyClient: ({ origin }, done) => {
+    if (isExtensionOrigin(origin)) return done(true)
+    log(`blocked WebSocket origin ${origin}`)
+    done(false, 403, "Forbidden origin")
+  },
+})
 
 wss.on("connection", (ws) => {
   log("Chrome extension connected")

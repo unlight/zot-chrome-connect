@@ -145,13 +145,16 @@ Expected after `/chrome`:
 
 ## Security
 
-The bridge listens on a fixed local port with **no authentication**,
-allows `Access-Control-Allow-Origin: *`, and accepts
-`POST /browser-action` from any local process or web page. The side panel
-then performs actions with your browser permissions and logged-in sessions.
+The bridge listens on a fixed local port with **no authentication**. It
+rejects HTTP requests and WebSocket connections whose `Origin` is not
+`chrome-extension://...`, so ordinary web pages cannot drive it. Requests
+without an `Origin` header, such as `curl` and local processes, are still
+accepted. This is not authentication.
 
-Run this only on a trusted machine and a trusted network namespace. Do not
-expose port 9224. If that trade-off is not acceptable, do not install it.
+The side panel performs actions with your browser permissions and logged-in
+sessions. Run this only on a trusted machine and a trusted network namespace.
+Do not expose port 9224. If that trade-off is not acceptable, do not install
+it.
 
 ## Limitations
 
