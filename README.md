@@ -55,7 +55,9 @@ no connection attempts while the panel is closed. That part is optional:
 `browser_action` works without a continuous host. If the socket is absent,
 the bridge logs `host socket error: connect ENOENT` and retries while the
 panel is open with exponential backoff up to 30 seconds; side-panel chat stays
-unavailable.
+unavailable. When the panel becomes ready without a host, it receives an empty
+model list instead of staying on loading, and the bridge attempts a connection
+immediately.
 
 ### Side-panel chat
 

@@ -194,6 +194,16 @@ function scheduleHostReconnect() {
   }, delay)
 }
 
+function forceHostConnect() {
+  if (hostSocket && !hostSocket.destroyed) return
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer)
+    reconnectTimer = null
+  }
+  hostAttempts = 0
+  connectHost()
+}
+
 function onHostLine(line) {
   let msg
   try {
@@ -347,13 +357,21 @@ function hostModelsToSnapshot(data) {
   }
 }
 
+function emptyModels() {
+  return { authedProviders: [], models: [], sources: {} }
+}
+
 async function listModels() {
+  if (!hostReady) {
+    log("model.list skipped: host not connected")
+    return emptyModels()
+  }
   try {
     const data = await hostRequest("model.list", { available: true })
     return hostModelsToSnapshot(data)
   } catch (err) {
     log("model.list failed:", err.message)
-    return { authedProviders: [], models: [], sources: {} }
+    return emptyModels()
   }
 }
 
@@ -631,11 +649,6 @@ const wss = new WebSocketServer({
 wss.on("connection", (ws) => {
   log("Chrome extension connected")
   activeSocket = ws
-  connectHost()
-
-  if (hostReady) {
-    void ensureConversation().catch((err) => log("ensureConversation failed:", err.message))
-  }
 
   ws.on("message", (raw) => {
     void (async () => {
@@ -657,6 +670,10 @@ wss.on("connection", (ws) => {
             if (hostReady) {
               await ensureConversation()
               await hydratePanel()
+            } else {
+              forceHostConnect()
+              sendToPanel({ kind: "models", payload: await listModels() })
+              sendToPanel({ kind: "sessions", payload: { sessions: [] } })
             }
             break
           case "rpc":
