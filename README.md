@@ -76,6 +76,23 @@ The host and the TUI do not share a conversation. Prompts sent from the TUI do
 not appear in the panel, and prompts sent from the panel do not appear in the
 TUI. The bridge creates its own conversation in workspace `main`.
 
+This bridge owns port 9224 while it runs, and it is detached. It can therefore
+still be running after the TUI session that started it, even if `/chrome` was
+not run in the current session. The panel then reaches this bridge instead of
+the operator's own `zot rpc`, so its native chat is unavailable until the
+bridge is stopped.
+
+To use the operator's native chat without `zot continuous`, stop this
+bridge with `/chrome stop` in the TUI, then start the operator's bridge:
+
+```bash
+zot-chrome start
+```
+
+Reload the panel afterwards. `zot-chrome status` checks the operator's
+pidfile, so it reports `Bridge is not running` while this bridge owns the port.
+To switch back, run `zot-chrome stop` and then `/chrome` in the TUI.
+
 Every module keeps its own `package.json`, `package-lock.json`, and
 `node_modules`. `ensureDependencies()` in `lib/` compares the installed
 versions with the lockfile and installs only when the lockfile hash or the
@@ -195,6 +212,11 @@ it.
   connected to another bridge instance.
 - **`host: disconnected`**: side-panel chat needs `zot continuous serve`
   (see [Side-panel chat](#side-panel-chat)). `browser_action` still works.
+- **Panel chat asks for a host after `/chrome`**: this bridge owns port 9224
+  for its whole lifetime. Start `zot continuous serve`, or switch to the
+  operator's native chat as described in [Side-panel chat](#side-panel-chat).
+- **`zot-chrome status` says not running but port 9224 is alive**: the
+  detached bridge from this extension owns the port. Run `/chrome stop`.
 - **Stale code after update**: run `/chrome`. It restarts the bridge when
   `buildId` or dependencies differ.
 - **Broken install**: remove `bridge/node_modules`, then run `/chrome`.
