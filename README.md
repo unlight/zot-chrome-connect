@@ -64,24 +64,10 @@ not retried for six hours.
 
 ### Port 9224
 
-The port is fixed and is part of the contract with `zot-chrome-operator`:
-
-- the side panel connects to `ws://localhost:9224` (hardcoded in its bundle);
-- the `browser_action` tool defaults to 9224;
-- this bridge listens on 9224.
-
-There is no automatic free-port selection. Picking another port requires
-matching changes in `zot-chrome-operator`: the tool must read the new port and
-the side panel must be rebuilt. Setting `PORT` changes only this bridge and
-leaves the side panel and tool pointing at 9224, so it breaks
-`browser_action` instead of fixing a conflict.
-
-If another process holds 9224, the bridge cannot start and logs
-`EADDRINUSE`. Check `curl -s http://localhost:9224`: if it does not return
-this bridge's health JSON, find the listener with
-`lsof -iTCP:9224 -sTCP:LISTEN` on macOS or
-`ss -ltnp 'sport = :9224'` on Linux, then free the port. `/chrome stop`
-stops only this bridge.
+The port is fixed: the operator side panel hardcodes `ws://localhost:9224` and
+`browser_action` defaults to it. There is no automatic free-port selection;
+changing it requires matching changes in `zot-chrome-operator`, and `PORT`
+alone breaks the side panel.
 
 ## Requirements
 
@@ -193,7 +179,7 @@ expose port 9224. If that trade-off is not acceptable, do not install it.
 |---|---|
 | `ZOT_CHROME_BRIDGE` | bridge launch command (default `zot-continuous-bridge`) |
 | `ZOT_CONTINUOUS_SOCKET` | path to `host.sock` (default `~/continuous-store/host.sock`) |
-| `PORT` | bridge port (default 9224). The side panel is hardcoded to 9224. |
+| `PORT` | bridge port (default 9224; see [Port 9224](#port-9224)) |
 | `ZOT_DEPS_RETRY_MS` | failed-install backoff (default 21600000, six hours) |
 | `ZOT_DEPS_INSTALL_TIMEOUT_MS` | `npm ci` timeout (default 120000) |
 
